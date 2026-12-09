@@ -4,3 +4,9 @@ dist
 __pycache__
 .pytest_cache
 *.egg-info
+.build
+.swiftpm
+.gradle
+build
+.dart_tool
+pubspec.lock
