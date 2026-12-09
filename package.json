@@ -47,6 +47,7 @@
     "build": "tsup",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "test:e2e": "node e2e/exit-offline.e2e.mjs",
     "pretest": "tsup --silent"
   },
   "peerDependencies": {
@@ -63,6 +64,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "jsdom": "^31.0.1",
+    "playwright-core": "^1.65.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tsup": "^9.0.0",

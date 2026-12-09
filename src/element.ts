@@ -1,4 +1,12 @@
+import { DEFAULT_QUERY_ALLOWLIST, looksPersonal, scrubUrl } from './privacy';
 import type { ElementInfo } from './types';
+
+export interface DescribeOptions {
+  /** Read visible text, aria-label, label, placeholder and title. Default false. */
+  captureText?: boolean;
+  /** Query params kept in href. Default utm_*. */
+  allowedQueryParams?: readonly string[];
+}
 
 const IGNORE_ATTR = 'data-rastro-ignore';
 const NAME_ATTR = 'data-rastro-name';
@@ -137,15 +145,27 @@ function labelOf(el: Element): string | undefined {
 
 const DYNAMIC_ID = /^(:r|radix-|headlessui-|mui-|react-select-)|\d{4,}|[a-f0-9]{8,}/i;
 
+/** id usable as a stable name: not auto-generated and not carrying an email/phone. */
+function stableId(id: string | null | undefined): string | undefined {
+  return id && !DYNAMIC_ID.test(id) && !looksPersonal(id) ? id : undefined;
+}
+
+/** Developer-set identifier (data-testid, name attr) that does not look like personal data. */
+function safeAttr(v: string | null | undefined): string | undefined {
+  return v && !looksPersonal(v) ? v : undefined;
+}
+
 export function selectorOf(el: Element): string {
   const parts: string[] = [];
   let cur: Element | null = el;
   let depth = 0;
   while (cur && cur !== document.documentElement && depth < 5) {
     const tag = cur.tagName.toLowerCase();
-    const tid = cur.getAttribute('data-testid') || cur.getAttribute(NAME_ATTR);
-    if (tid) { parts.unshift(`${tag}[${cur.hasAttribute(NAME_ATTR) ? NAME_ATTR : 'data-testid'}="${tid}"]`); break; }
-    if (cur.id && !DYNAMIC_ID.test(cur.id)) { parts.unshift(`#${CSS.escape(cur.id)}`); break; }
+    const rn = cur.getAttribute(NAME_ATTR);
+    const tid = safeAttr(cur.getAttribute('data-testid'));
+    if (rn || tid) { parts.unshift(`${tag}[${rn ? NAME_ATTR : 'data-testid'}="${rn || tid}"]`); break; }
+    const sid = stableId(cur.id);
+    if (sid) { parts.unshift(`#${CSS.escape(sid)}`); break; }
     let part = tag;
     const parent: Element | null = cur.parentElement;
     if (parent) {
@@ -159,17 +179,19 @@ export function selectorOf(el: Element): string {
   return parts.join(' > ');
 }
 
-export function describe(el: Element): ElementInfo {
+export function describe(el: Element, opts: DescribeOptions = {}): ElementInfo {
   const tag = el.tagName.toLowerCase();
   const kind = kindOf(el);
-  const text = textOf(el);
-  const label = labelOf(el);
-  const id = el.id && !DYNAMIC_ID.test(el.id) ? el.id : undefined;
-  const testId = el.getAttribute('data-testid') || undefined;
-  const nameAttr = (el as HTMLInputElement).name || undefined;
-  const name =
-    el.getAttribute(NAME_ATTR) || testId || id || nameAttr || label || text || `${kind}:${selectorOf(el)}`;
-  const info: ElementInfo = { kind, tag, name, selector: selectorOf(el) };
+  const text = opts.captureText ? textOf(el) : undefined;
+  const label = opts.captureText ? labelOf(el) : undefined;
+  const id = stableId(el.id);
+  const testId = safeAttr(el.getAttribute('data-testid'));
+  const nameAttr = safeAttr(el.getAttribute('name'));
+  const selector = selectorOf(el);
+  // With captureText off the name only comes from developer-set identifiers or the selector,
+  // never from what is written on the page (it can be a buyer's name, a phone, an order…).
+  const name = el.getAttribute(NAME_ATTR) || testId || id || nameAttr || label || text || `${kind}:${selector}`;
+  const info: ElementInfo = { kind, tag, name, selector };
   if (text) info.text = text;
   if (id) info.id = id;
   if (testId) info.testId = testId;
@@ -177,8 +199,8 @@ export function describe(el: Element): ElementInfo {
   if (role) info.role = role;
   if (tag === 'input') info.inputType = (el as HTMLInputElement).type;
   if (tag === 'a') {
-    const href = (el as HTMLAnchorElement).getAttribute('href') || '';
-    info.href = href.split('?')[0].split('#')[0] || href; // strip query: it may carry tokens
+    const href = scrubUrl((el as HTMLAnchorElement).getAttribute('href'), opts.allowedQueryParams ?? DEFAULT_QUERY_ALLOWLIST);
+    if (href) info.href = href;
   }
   if ((el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true') info.disabled = true;
   const comp = componentName(el);
