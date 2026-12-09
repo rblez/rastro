@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/rblez/rastro/schema/event.schema.json",
+  "title": "Rastro batch v1",
+  "type": "object",
+  "required": ["events"],
+  "properties": {
+    "appId": { "type": "string" },
+    "sentAt": { "type": "integer" },
+    "sdk": {
+      "type": "object",
+      "properties": { "name": { "type": "string" }, "version": { "type": "string" } }
+    },
+    "events": { "type": "array", "items": { "$ref": "#/$defs/event" } }
+  },
+  "$defs": {
+    "event": {
+      "type": "object",
+      "required": ["type", "ts", "sessionId", "anonymousId"],
+      "properties": {
+        "type": {
+          "enum": ["page_view", "screen_view", "click", "rage_click", "input", "change", "submit", "focus", "blur", "element_seen", "error", "web_vital", "custom", "identify"]
+        },
+        "name": { "type": "string" },
+        "ts": { "type": "integer" },
+        "sessionId": { "type": "string" },
+        "anonymousId": { "type": "string" },
+        "userId": { "type": "string" },
+        "url": { "type": "string" },
+        "path": { "type": "string" },
+        "referrer": { "type": "string" },
+        "title": { "type": "string" },
+        "element": { "$ref": "#/$defs/element" },
+        "props": { "type": "object" },
+        "context": { "type": "object" }
+      }
+    },
+    "element": {
+      "type": "object",
+      "required": ["kind", "name"],
+      "properties": {
+        "kind": { "type": "string" },
+        "tag": { "type": "string" },
+        "name": { "type": "string" },
+        "text": { "type": "string" },
+        "id": { "type": "string" },
+        "testId": { "type": "string" },
+        "role": { "type": "string" },
+        "inputType": { "type": "string" },
+        "selector": { "type": "string" },
+        "component": { "type": "string" },
+        "href": { "type": "string" },
+        "disabled": { "type": "boolean" }
+      }
+    }
+  }
+}

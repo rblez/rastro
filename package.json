@@ -1,12 +1,13 @@
 {
   "name": "rastro",
   "version": "0.1.0",
-  "description": "Zero-config analytics and telemetry for React: one import autocaptures every button, input, textarea, select and interactive element. Privacy-first, ~6 KB gzip, no dependencies.",
+  "description": "Zero-config analytics and telemetry for every stack: one import autocaptures every button, input, textarea, select and interactive element. React, Vue, any framework, a script tag, plus Python and Go clients on one protocol.",
   "license": "MIT",
   "type": "module",
   "sideEffects": [
     "./dist/auto.js",
-    "./dist/auto.cjs"
+    "./dist/auto.cjs",
+    "./dist/rastro.global.js"
   ],
   "main": "./dist/index.cjs",
   "module": "./dist/index.js",
@@ -26,18 +27,27 @@
       "types": "./dist/auto.d.ts",
       "import": "./dist/auto.js",
       "require": "./dist/auto.cjs"
-    }
+    },
+    "./vue": {
+      "types": "./dist/vue.d.ts",
+      "import": "./dist/vue.js",
+      "require": "./dist/vue.cjs"
+    },
+    "./script": "./dist/rastro.global.js"
   },
   "files": [
     "dist",
     "README.md",
     "README.es.md",
+    "PROTOCOL.md",
+    "schema",
     "LICENSE"
   ],
   "scripts": {
     "build": "tsup",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "pretest": "tsup --silent"
   },
   "peerDependencies": {
     "react": ">=17"
@@ -49,6 +59,7 @@
   },
   "devDependencies": {
     "@testing-library/react": "^16.3.3",
+    "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "jsdom": "^31.0.1",
@@ -70,10 +81,16 @@
     "product-analytics",
     "web-vitals",
     "privacy",
-    "nextjs"
+    "nextjs",
+    "vue",
+    "svelte",
+    "angular",
+    "solid"
   ],
   "homepage": "https://github.com/rblez/rastro#readme",
   "bugs": {
     "url": "https://github.com/rblez/rastro/issues"
-  }
+  },
+  "unpkg": "./dist/rastro.global.js",
+  "jsdelivr": "./dist/rastro.global.js"
 }

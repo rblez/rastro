@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "rastro"
+version = "0.1.0"
+description = "Rastro telemetry client for Python: same event protocol as the web, mobile and Go SDKs."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.8"
+dependencies = []
+keywords = ["analytics", "telemetry", "events", "rastro"]
+
+[project.urls]
+Homepage = "https://github.com/rblez/rastro"

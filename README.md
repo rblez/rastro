@@ -2,7 +2,7 @@
 
 **English** · [Español](./README.es.md)
 
-Zero-config analytics and telemetry for React. One import and every button, link, input, textarea, select, checkbox, radio, ARIA widget (tab, menuitem, switch, combobox…) and even React `div`s with an `onClick` are tracked. Privacy-first, ~6 KB gzip, no dependencies.
+Zero-config analytics and telemetry for every stack, React first. One import and every button, link, input, textarea, select, checkbox, radio, ARIA widget (tab, menuitem, switch, combobox…) and even React `div`s with an `onClick` are tracked. Privacy-first, ~6 KB gzip, no dependencies.
 
 ## Install
 
@@ -47,6 +47,45 @@ identify('user_42', { plan: 'pro' });
 register({ version: '2.3.0' });          // attached to every event
 track('checkout_started', { total: 4.99 });
 useTrackMount('checkout_viewed');
+```
+
+## Works everywhere
+
+One event format ([PROTOCOL.md](./PROTOCOL.md)), so a single backend receives events from every stack.
+
+| Stack | How |
+|---|---|
+| React, Next.js, Remix | `rastro/react` (`RastroProvider`) |
+| Vue, Nuxt | `rastro/vue` (`app.use(RastroPlugin, config)`) |
+| Svelte, SvelteKit, Angular, Solid, Qwik, Astro, vanilla JS | `import { init } from 'rastro'` once at startup; autocapture is DOM-based, so it works with any framework |
+| Any server-rendered site (PHP, Laravel, WordPress, Django, Rails, .NET, Go templates) | One `<script>` tag, see below |
+| Python (Django, FastAPI, Flask, workers) | [`sdks/python`](./sdks/python) |
+| Go (net/http middleware included) | [`sdks/go`](./sdks/go) |
+| Any other language | POST the JSON in [PROTOCOL.md](./PROTOCOL.md); validate with [`schema/event.schema.json`](./schema/event.schema.json) |
+
+### Script tag
+
+```html
+<script src="https://unpkg.com/rastro/dist/rastro.global.js"
+        data-endpoint="https://api.example.com/events" data-app="my-app" defer></script>
+<script>
+  // optional: rastro.identify('user_42'); rastro.track('signup');
+</script>
+```
+
+### Vue
+
+```ts
+import { RastroPlugin } from 'rastro/vue';
+createApp(App).use(RastroPlugin, { endpoint: 'https://api.example.com/events', appId: 'my-app' }).mount('#app');
+```
+
+### Svelte / Angular / anything else
+
+```ts
+// main.ts
+import { init } from 'rastro';
+init({ endpoint: 'https://api.example.com/events', appId: 'my-app' });
 ```
 
 ## What it captures automatically

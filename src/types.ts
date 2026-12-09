@@ -1,5 +1,6 @@
 export type EventType =
   | 'page_view'
+  | 'screen_view'
   | 'click'
   | 'rage_click'
   | 'input'
@@ -45,6 +46,7 @@ export interface RastroEvent {
   title?: string;
   element?: ElementInfo;
   props?: Record<string, unknown>;
+  context?: Record<string, unknown>;
 }
 
 export interface RastroConfig {

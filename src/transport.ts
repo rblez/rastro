@@ -9,6 +9,8 @@ export interface TransportOptions {
   debug?: boolean;
 }
 
+declare const __VERSION__: string;
+const SDK = { name: 'rastro-js', version: typeof __VERSION__ !== 'undefined' ? __VERSION__ : '0.0.0' };
 const MAX_QUEUE = 1000;
 const STORE_KEY = 'rastro:pending';
 
@@ -35,7 +37,7 @@ export class Transport {
   }
 
   private body(events: RastroEvent[]) {
-    return JSON.stringify({ appId: this.o.appId, sentAt: Date.now(), events });
+    return JSON.stringify({ appId: this.o.appId, sentAt: Date.now(), sdk: SDK, events });
   }
 
   async flush(): Promise<void> {
