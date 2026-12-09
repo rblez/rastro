@@ -1,6 +1,5 @@
 import 'package:flutter/cupertino.dart' show CupertinoButton, CupertinoSwitch;
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
 
 import 'client.dart';
 
@@ -73,28 +72,12 @@ class _RastroCaptureState extends State<RastroCapture> {
         }
         return true;
       });
-      editable ??= _findDescendant<EditableText>(ctx);
     }
     if (editable == null) return;
     final field = RastroWidgets.describeField(ctx, editable!);
     _lastField = field;
     _lastEditable = editable;
     r.emit('focus', name: field['name'] as String?, element: field);
-  }
-
-  T? _findDescendant<T extends Widget>(BuildContext ctx) {
-    T? found;
-    void visit(Element e) {
-      if (found != null) return;
-      if (e.widget is T) {
-        found = e.widget as T;
-        return;
-      }
-      e.visitChildren(visit);
-    }
-
-    (ctx as Element).visitChildren(visit);
-    return found;
   }
 
   void _onPointerUp(PointerUpEvent event) {
