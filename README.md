@@ -1,104 +1,107 @@
 # rastro
 
-Analítica y telemetría automática para React. Un import y queda medido cada botón, enlace, input, textarea, select, checkbox, radio, rol ARIA (tab, menuitem, switch, combobox…) y hasta los `div` con `onClick` de React. ~6 KB gzip, sin dependencias.
+**English** · [Español](./README.es.md)
 
-## Instalar
+Zero-config analytics and telemetry for React. One import and every button, link, input, textarea, select, checkbox, radio, ARIA widget (tab, menuitem, switch, combobox…) and even React `div`s with an `onClick` are tracked. Privacy-first, ~6 KB gzip, no dependencies.
+
+## Install
 
 ```bash
 npm i rastro
 ```
 
-## Uso
+## Usage
 
-### Opción 1: Provider (recomendado)
+### Option 1: Provider (recommended)
 
 ```tsx
 import { RastroProvider } from 'rastro/react';
 
 createRoot(el).render(
-  <RastroProvider endpoint="https://api.tuapp.com/events" appId="mi-app">
+  <RastroProvider endpoint="https://api.example.com/events" appId="my-app">
     <App />
   </RastroProvider>,
 );
 ```
 
-### Opción 2: cero código
+### Option 2: zero code
 
 ```tsx
 import 'rastro/auto';
 ```
 
 ```html
-<meta name="rastro:endpoint" content="https://api.tuapp.com/events" />
-<meta name="rastro:app" content="mi-app" />
+<meta name="rastro:endpoint" content="https://api.example.com/events" />
+<meta name="rastro:app" content="my-app" />
 ```
 
-o `window.RASTRO_CONFIG = { endpoint, appId }` antes del import.
+or set `window.RASTRO_CONFIG = { endpoint, appId }` before the import.
 
-### Eventos propios
+### Custom events
 
 ```tsx
 import { useRastro, useTrackMount } from 'rastro/react';
 
 const { track, identify, register } = useRastro();
 identify('user_42', { plan: 'pro' });
-register({ version: '2.3.0' });          // va en todos los eventos
-track('pago_iniciado', { total: 4.99 });
-useTrackMount('checkout_visto');
+register({ version: '2.3.0' });          // attached to every event
+track('checkout_started', { total: 4.99 });
+useTrackMount('checkout_viewed');
 ```
 
-## Qué captura solo
+## What it captures automatically
 
-| Evento | Cuándo |
+| Event | When |
 |---|---|
-| `page_view` | Carga y cada cambio de ruta (pushState, replaceState, popstate, hash) |
-| `click` | Cualquier elemento interactivo, con coordenadas |
-| `rage_click` | 3 clicks en el mismo elemento en < 800 ms |
-| `input` | Una señal por ráfaga de tecleo (1 s), con longitud |
+| `page_view` | Initial load and every route change (pushState, replaceState, popstate, hash) |
+| `click` | Any interactive element, with coordinates |
+| `rage_click` | 3 clicks on the same element within 800 ms |
+| `input` | One signal per typing burst (1 s), with length |
 | `change` | select, checkbox, radio, range, file, date… |
-| `focus` / `blur` | Campos de formulario, con tiempo dentro (`dwellMs`) |
-| `submit` | Formularios: campos, vacíos, inválidos |
-| `element_seen` | Primera vez que un interactivo entra en pantalla (`autocapture.seen: true`) |
-| `error` | `window.onerror` y promesas rechazadas, con stack |
+| `focus` / `blur` | Form fields, with time spent (`dwellMs`) |
+| `submit` | Forms: field, empty and invalid counts |
+| `element_seen` | First time an interactive element enters the viewport (`autocapture.seen: true`) |
+| `error` | `window.onerror` and unhandled rejections, with stack |
 | `web_vital` | LCP, CLS, INP, FCP, TTFB |
 
-Cada evento lleva `element`: `kind`, `name`, `text`, `selector` estable, `component` (componente React más cercano), `testId`, `role`, `href` sin query.
+Every event carries `element`: `kind`, `name`, `text`, a stable `selector`, `component` (closest React component), `testId`, `role`, and `href` without its query string.
 
-## Privacidad
+## Privacy
 
-- Nunca envía lo que el usuario escribe: solo longitud. `captureInputValues: true` lo activa, pero password, email, teléfono, tarjeta y campos con nombre tipo `clave`/`token`/`cvv` siempre quedan fuera.
-- Los enlaces se envían sin query string (pueden llevar tokens).
-- `data-rastro-ignore` en un elemento lo excluye a él y a todo lo de dentro.
-- `data-rastro-mask` fuerza tratar un campo como sensible.
-- Respeta Do Not Track; `optOut()` / `optIn()` para tu banner de cookies.
+- Never sends what users type: only its length. `captureInputValues: true` turns values on, but password, email, phone and card fields, and fields named like `password`/`contraseña`/`token`/`cvv`/`api_key`, are always excluded.
+- Links are sent without their query string (it may carry tokens).
+- `data-rastro-ignore` on an element excludes it and everything inside it.
+- `data-rastro-mask` forces a field to be treated as sensitive.
+- Respects Do Not Track; `optOut()` / `optIn()` for your cookie banner.
 
-## Nombres estables
+## Stable names
 
-Orden: `data-rastro-name` > `data-testid` > `id` > `name` > `aria-label`/label > texto. IDs autogenerados (`:r1:`, `radix-…`) se descartan.
+Priority: `data-rastro-name` > `data-testid` > `id` > `name` > `aria-label`/label > text. Auto-generated IDs (`:r1:`, `radix-…`) are skipped.
 
 ```tsx
-<button data-rastro-name="cta_hero">Empieza gratis</button>
+<button data-rastro-name="cta_hero">Start free</button>
 ```
 
-## Opciones
+## Options
 
-| Opción | Default | |
+| Option | Default | |
 |---|---|---|
 | `endpoint` | — | POST JSON `{ appId, sentAt, events[] }` |
 | `appId` | — | |
-| `headers` | — | Solo en fetch (sendBeacon no admite cabeceras) |
-| `autocapture` | todo `true` salvo `seen` | Apaga piezas: `{ focus: false }` |
+| `headers` | — | fetch only (sendBeacon can't send headers) |
+| `autocapture` | all `true` except `seen` | Turn pieces off: `{ focus: false }` |
 | `captureInputValues` | `false` | |
-| `extraSelectors` | — | Más selectores interactivos |
+| `extraSelectors` | — | More selectors that count as interactive |
 | `batchSize` / `flushInterval` | 20 / 5000 ms | |
-| `sampleRate` | 1 | 0–1, por sesión |
-| `beforeSend(e)` | — | Devuelve `null` para descartar |
-| `onEvent(e)` | — | Para mandar también a otra herramienta |
-| `debug` | `false` | Log en consola |
+| `sampleRate` | 1 | 0–1, per session |
+| `respectDoNotTrack` | `true` | |
+| `beforeSend(e)` | — | Return `null` to drop |
+| `onEvent(e)` | — | Forward to another tool too |
+| `debug` | `false` | Console logging |
 
-Envío: lotes con `fetch keepalive`, reintento si falla, `sendBeacon` al cerrar la pestaña. Sesión nueva tras 30 min sin actividad. SSR-safe (Next.js, Remix).
+Delivery: batched `fetch` with `keepalive`, retry on failure, `sendBeacon` when the tab closes. A new session starts after 30 min of inactivity. SSR-safe (Next.js, Remix).
 
-## Recibir los eventos (ejemplo Cloudflare Worker + D1)
+## Receiving events (Cloudflare Worker + D1 example)
 
 ```ts
 export default {
@@ -115,9 +118,13 @@ export default {
 };
 ```
 
-## Desarrollo
+## Development
 
 ```bash
 npm test        # vitest + jsdom
-npm run build   # ESM + CJS + tipos
+npm run build   # ESM + CJS + types
 ```
+
+## License
+
+MIT

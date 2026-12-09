@@ -1,7 +1,7 @@
 {
   "name": "rastro",
   "version": "0.1.0",
-  "description": "Analítica y telemetría automática para React: un import y captura cada botón, input, textarea, select y elemento interactivo.",
+  "description": "Zero-config analytics and telemetry for React: one import autocaptures every button, input, textarea, select and interactive element. Privacy-first, ~6 KB gzip, no dependencies.",
   "license": "MIT",
   "type": "module",
   "sideEffects": [
@@ -30,7 +30,9 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "README.es.md",
+    "LICENSE"
   ],
   "scripts": {
     "build": "tsup",
@@ -65,6 +67,13 @@
     "analytics",
     "telemetry",
     "autocapture",
-    "web-vitals"
-  ]
+    "product-analytics",
+    "web-vitals",
+    "privacy",
+    "nextjs"
+  ],
+  "homepage": "https://github.com/rblez/rastro#readme",
+  "bugs": {
+    "url": "https://github.com/rblez/rastro/issues"
+  }
 }

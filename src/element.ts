@@ -18,9 +18,9 @@ export const BASE_SELECTOR = [
 
 const SENSITIVE_TYPES = new Set(['password', 'email', 'tel', 'hidden']);
 const SENSITIVE_AUTOCOMPLETE = /cc-|card|password|one-time-code|email|tel/i;
-const SENSITIVE_NAME = /pass|card|cvv|cvc|ssn|secret|token|iban|tarjeta|clave/i;
+const SENSITIVE_NAME = /pass|contrase|card|tarjeta|cvv|cvc|ssn|secret|token|apikey|api_key|iban|clave|otp|\bpin\b|cedula|dni|passport|pasaporte/i;
 
-/** Lee las props React de un nodo DOM (React 17+ guarda __reactProps$xxxx). */
+/** Reads React props from a DOM node (React 17+ stores them in __reactProps$xxxx). */
 function reactProps(el: Element): Record<string, unknown> | undefined {
   for (const k in el) {
     if (k.startsWith('__reactProps$')) return (el as any)[k];
@@ -35,7 +35,7 @@ function reactFiber(el: Element): any {
   return undefined;
 }
 
-/** Nombre del componente React más cercano que no sea un tag HTML. */
+/** Name of the closest React component that is not an HTML tag. */
 export function componentName(el: Element): string | undefined {
   let f = reactFiber(el);
   let hops = 0;
@@ -69,7 +69,7 @@ export function isInteractive(el: Element, extra?: string): boolean {
   return false;
 }
 
-/** Sube desde el target hasta el elemento interactivo más cercano (máx 10 niveles). */
+/** Walks up from the target to the closest interactive element (max 10 levels). */
 export function findInteractive(target: EventTarget | null, extra?: string): Element | null {
   let el = target instanceof Element ? target : (target as Node | null)?.parentElement ?? null;
   let depth = 0;
@@ -113,7 +113,7 @@ function clean(s: string | null | undefined, max = 60): string | undefined {
 
 function textOf(el: Element): string | undefined {
   const tag = el.tagName.toLowerCase();
-  if (tag === 'input' || tag === 'textarea' || tag === 'select') return undefined; // nunca leer el valor como texto
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return undefined; // never read a field's value as text
   if (isSensitive(el)) return undefined;
   return clean((el as HTMLElement).innerText ?? el.textContent);
 }
@@ -178,7 +178,7 @@ export function describe(el: Element): ElementInfo {
   if (tag === 'input') info.inputType = (el as HTMLInputElement).type;
   if (tag === 'a') {
     const href = (el as HTMLAnchorElement).getAttribute('href') || '';
-    info.href = href.split('?')[0].split('#')[0] || href; // sin query: puede llevar tokens
+    info.href = href.split('?')[0].split('#')[0] || href; // strip query: it may carry tokens
   }
   if ((el as HTMLButtonElement).disabled || el.getAttribute('aria-disabled') === 'true') info.disabled = true;
   const comp = componentName(el);

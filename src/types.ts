@@ -14,19 +14,19 @@ export type EventType =
   | 'identify';
 
 export interface ElementInfo {
-  /** Tipo semántico: button, link, input, textarea, select, checkbox, radio, switch, tab, ... */
+  /** Semantic kind: button, link, input, textarea, select, checkbox, radio, switch, tab, ... */
   kind: string;
   tag: string;
-  /** Nombre estable: data-rastro-name > data-testid > id > name > aria-label > texto */
+  /** Stable name: data-rastro-name > data-testid > id > name > aria-label > text */
   name: string;
   text?: string;
   id?: string;
   testId?: string;
   role?: string;
   inputType?: string;
-  /** Selector CSS corto y estable */
+  /** Short, stable CSS selector */
   selector: string;
-  /** Componente React más cercano (best effort, solo con nombres no minificados) */
+  /** Closest React component (best effort, only with unminified names) */
   component?: string;
   href?: string;
   disabled?: boolean;
@@ -48,39 +48,39 @@ export interface RastroEvent {
 }
 
 export interface RastroConfig {
-  /** URL donde se envían los lotes de eventos (POST JSON). Si falta, solo se llama a onEvent. */
+  /** URL that receives event batches (POST JSON). If omitted, only onEvent is called. */
   endpoint?: string;
-  /** Identificador de la app/proyecto, va en cada lote. */
+  /** App/project identifier, sent with every batch. */
   appId?: string;
-  /** Cabeceras extra para fetch (no se usan con sendBeacon). */
+  /** Extra fetch headers (not used by sendBeacon). */
   headers?: Record<string, string>;
-  /** Captura automática. Por defecto todo true salvo `seen`. */
+  /** Autocapture switches. All true by default except `seen`. */
   autocapture?: {
     clicks?: boolean;
     inputs?: boolean;
     forms?: boolean;
     focus?: boolean;
     pageViews?: boolean;
-    /** Emite element_seen la primera vez que un elemento interactivo entra en pantalla. */
+    /** Emits element_seen the first time an interactive element enters the viewport. */
     seen?: boolean;
     errors?: boolean;
     vitals?: boolean;
     rageClicks?: boolean;
   };
-  /** Guardar valores de inputs (nunca password/tarjeta/email/tel). Por defecto false: solo longitud. */
+  /** Capture input values (never password/card/email/phone). Default false: length only. */
   captureInputValues?: boolean;
-  /** Selectores CSS extra que cuentan como interactivos. */
+  /** Extra CSS selectors that count as interactive. */
   extraSelectors?: string[];
-  /** Eventos por lote antes de enviar. Default 20. */
+  /** Events per batch before sending. Default 20. */
   batchSize?: number;
-  /** ms entre envíos. Default 5000. */
+  /** ms between sends. Default 5000. */
   flushInterval?: number;
-  /** Porcentaje de sesiones muestreadas 0–1. Default 1. */
+  /** Fraction of sessions sampled, 0–1. Default 1. */
   sampleRate?: number;
-  /** Respetar Do Not Track. Default true. */
+  /** Respect Do Not Track. Default true. */
   respectDoNotTrack?: boolean;
   debug?: boolean;
-  /** Hook para cada evento; devuelve null para descartarlo o un evento modificado. */
+  /** Hook for every event; return null to drop it, or a modified event. */
   beforeSend?: (e: RastroEvent) => RastroEvent | null;
   onEvent?: (e: RastroEvent) => void;
 }

@@ -12,7 +12,7 @@ export interface TransportOptions {
 const MAX_QUEUE = 1000;
 const STORE_KEY = 'rastro:pending';
 
-/** Cola con lotes, reintentos y envío fiable al cerrar la pestaña (sendBeacon). */
+/** Batched queue with retries and reliable delivery on tab close (sendBeacon). */
 export class Transport {
   private queue: RastroEvent[] = [];
   private timer: ReturnType<typeof setInterval> | undefined;
@@ -53,14 +53,14 @@ export class Transport {
       this.failures = 0;
     } catch (err) {
       this.failures++;
-      this.queue.unshift(...batch); // reintenta en el próximo ciclo
-      if (this.o.debug) console.warn('[rastro] envío falló, reintento', err);
+      this.queue.unshift(...batch); // retry on the next cycle
+      if (this.o.debug) console.warn('[rastro] send failed, will retry', err);
     } finally {
       this.sending = false;
     }
   }
 
-  /** Para pagehide / visibilitychange: sin await, sobrevive al cierre. */
+  /** For pagehide / visibilitychange: no await, survives page unload. */
   flushOnExit() {
     if (!this.o.endpoint || !this.queue.length) return;
     const batch = this.queue.splice(0);
@@ -73,7 +73,7 @@ export class Transport {
       try {
         sessionStorage.setItem(STORE_KEY, JSON.stringify(batch.slice(-200)));
       } catch {
-        /* sin storage */
+        /* storage unavailable */
       }
     }
   }
@@ -86,7 +86,7 @@ export class Transport {
         sessionStorage.removeItem(STORE_KEY);
       }
     } catch {
-      /* sin storage */
+      /* storage unavailable */
     }
   }
 

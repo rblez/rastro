@@ -1,6 +1,6 @@
 type Report = (name: string, value: number, extra?: Record<string, unknown>) => void;
 
-/** LCP, CLS, INP (aprox.), FCP y TTFB con PerformanceObserver, sin dependencias. */
+/** LCP, CLS, INP (approx.), FCP and TTFB via PerformanceObserver, no dependencies. */
 export function observeVitals(report: Report): () => void {
   if (typeof PerformanceObserver === 'undefined') return () => {};
   const observers: PerformanceObserver[] = [];
@@ -10,7 +10,7 @@ export function observeVitals(report: Report): () => void {
       po.observe({ type, buffered: true } as PerformanceObserverInit);
       observers.push(po);
     } catch {
-      /* tipo no soportado */
+      /* entry type not supported */
     }
   };
 

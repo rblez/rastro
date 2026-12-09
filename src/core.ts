@@ -61,7 +61,7 @@ export class Rastro {
     if (this.enabled) this.start();
   }
 
-  // ---------- API pública ----------
+  // ---------- public API ----------
 
   track(name: string, props?: Record<string, unknown>) {
     this.emit('custom', { name, props });
@@ -72,7 +72,7 @@ export class Rastro {
     this.emit('identify', { name: userId, props: traits });
   }
 
-  /** Propiedades que se añaden a todos los eventos (plan, versión, tienda…). */
+  /** Properties attached to every event (plan, version, store…). */
   register(props: Record<string, unknown>) {
     Object.assign(this.superProps, props);
   }
@@ -103,7 +103,7 @@ export class Rastro {
     this.cleanups = [];
   }
 
-  // ---------- interno ----------
+  // ---------- internals ----------
 
   private start() {
     try { if (localStorage.getItem('rastro:optout') === '1') { this.enabled = false; return; } } catch { /* */ }
@@ -203,7 +203,7 @@ export class Rastro {
     const k = kindOf(el);
     if (!['input', 'textarea', 'editable', 'range', 'textbox', 'searchbox', 'combobox'].includes(k)) return;
     clearTimeout(this.inputTimers.get(el));
-    // una sola señal por ráfaga de tecleo
+    // one signal per typing burst
     this.inputTimers.set(el, setTimeout(() => {
       const info = describe(el);
       this.emit('input', { name: info.name, element: info, props: this.fieldProps(el) });
@@ -214,7 +214,7 @@ export class Rastro {
     const el = e.target as Element | null;
     if (!el || !(el instanceof Element) || isIgnored(el)) return;
     const k = kindOf(el);
-    if (['input', 'textarea'].includes(k)) return; // ya cubierto por input
+    if (['input', 'textarea'].includes(k)) return; // already covered by input
     const info = describe(el);
     this.emit('change', { name: info.name, element: info, props: this.fieldProps(el) });
   }
@@ -289,7 +289,7 @@ export class Rastro {
     });
   }
 
-  /** Inventario: avisa la primera vez que cada elemento interactivo se ve en pantalla. */
+  /** Inventory: reports the first time each interactive element becomes visible. */
   private watchSeen(extra?: string) {
     if (typeof IntersectionObserver === 'undefined' || typeof MutationObserver === 'undefined') return;
     const sel = extra ? `${BASE_SELECTOR},${extra}` : BASE_SELECTOR;
@@ -321,7 +321,7 @@ export class Rastro {
 
 let instance: Rastro | undefined;
 
-/** Crea (una sola vez) la instancia global. Llamadas repetidas devuelven la misma. */
+/** Creates the global instance once. Repeated calls return the same one. */
 export function init(config?: RastroConfig): Rastro {
   if (!instance) instance = new Rastro(config);
   return instance;
@@ -331,7 +331,7 @@ export function getRastro(): Rastro | undefined {
   return instance;
 }
 
-/** Solo para tests. */
+/** Tests only. */
 export function _reset() {
   instance?.destroy();
   instance = undefined;

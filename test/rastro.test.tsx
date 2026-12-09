@@ -2,6 +2,7 @@ import { render, fireEvent, act } from '@testing-library/react';
 import { useState } from 'react';
 import { RastroProvider, useRastro } from '../src/react';
 import { _reset, init } from '../src/core';
+import { isSensitive } from '../src/element';
 import type { RastroEvent } from '../src/types';
 
 let events: RastroEvent[] = [];
@@ -26,14 +27,14 @@ function ClickableCard() {
   return <div className="card" onClick={() => setN(n + 1)}><span>Producto {n}</span></div>;
 }
 
-test('emite page_view al iniciar', () => {
+test('emits page_view on init', () => {
   init(cfg());
   expect(events[0].type).toBe('page_view');
   expect(events[0].sessionId).toBeTruthy();
   expect(events[0].anonymousId).toBeTruthy();
 });
 
-test('captura clicks en botones con nombre, texto y componente React', () => {
+test('captures button clicks with name, text and React component', () => {
   const { getByText } = render(<RastroProvider {...cfg()}><CheckoutButton /></RastroProvider>);
   fireEvent.click(getByText('Pagar ahora'));
   const click = events.find((e) => e.type === 'click')!;
@@ -43,7 +44,7 @@ test('captura clicks en botones con nombre, texto y componente React', () => {
   expect(events.find((e) => e.type === 'custom')?.name).toBe('pago_iniciado');
 });
 
-test('detecta divs con onClick de React aunque no sean <button>', () => {
+test('detects divs with a React onClick even when they are not <button>', () => {
   const { getByText } = render(<RastroProvider {...cfg()}><ClickableCard /></RastroProvider>);
   fireEvent.click(getByText('Producto 0'));
   const click = events.find((e) => e.type === 'click')!;
@@ -52,7 +53,7 @@ test('detecta divs con onClick de React aunque no sean <button>', () => {
   expect(click.element?.component).toBe('ClickableCard');
 });
 
-test('ignora clicks en elementos no interactivos y en data-rastro-ignore', () => {
+test('ignores clicks on non-interactive elements and inside data-rastro-ignore', () => {
   const { getByText } = render(
     <RastroProvider {...cfg()}>
       <p>texto suelto</p>
@@ -64,7 +65,7 @@ test('ignora clicks en elementos no interactivos y en data-rastro-ignore', () =>
   expect(events.filter((e) => e.type === 'click')).toHaveLength(0);
 });
 
-test('inputs: nunca envía el valor por defecto, solo la longitud, y agrupa el tecleo', () => {
+test('inputs: never sends the value by default, only length, and batches typing', () => {
   vi.useFakeTimers();
   const { getByLabelText } = render(
     <RastroProvider {...cfg()}>
@@ -82,7 +83,7 @@ test('inputs: nunca envía el valor por defecto, solo la longitud, y agrupa el t
   expect(ins[0].element?.name).toBe('nombre');
 });
 
-test('password nunca envía valor aunque captureInputValues esté activo', () => {
+test('password never sends its value even with captureInputValues on', () => {
   vi.useFakeTimers();
   const { container } = render(
     <RastroProvider {...cfg()} captureInputValues>
@@ -99,7 +100,7 @@ test('password nunca envía valor aunque captureInputValues esté activo', () =>
   expect(ins.find((e) => e.name === 'ciudad')?.props?.value).toBe('Habana');
 });
 
-test('select, checkbox y textarea', () => {
+test('select, checkbox and textarea', () => {
   vi.useFakeTimers();
   const { container } = render(
     <RastroProvider {...cfg()}>
@@ -118,7 +119,7 @@ test('select, checkbox y textarea', () => {
   expect(events.find((e) => e.type === 'input' && e.element?.kind === 'textarea')?.name).toBe('Comentario');
 });
 
-test('submit de formulario con conteo de campos', () => {
+test('form submit with field counts', () => {
   const { container } = render(
     <RastroProvider {...cfg()}>
       <form name="registro" onSubmit={(e) => e.preventDefault()}>
@@ -132,14 +133,14 @@ test('submit de formulario con conteo de campos', () => {
   expect(s.props).toMatchObject({ fields: 2, empty: 1 });
 });
 
-test('rage click: 3 clicks rápidos en el mismo botón', () => {
+test('rage click: 3 fast clicks on the same button', () => {
   const { getByText } = render(<RastroProvider {...cfg()}><button>No va</button></RastroProvider>);
   const b = getByText('No va');
   fireEvent.click(b); fireEvent.click(b); fireEvent.click(b);
   expect(events.filter((e) => e.type === 'rage_click')).toHaveLength(1);
 });
 
-test('SPA: pushState genera page_view', async () => {
+test('SPA: pushState emits page_view', async () => {
   init(cfg());
   history.pushState({}, '', '/tienda/zapatos');
   await Promise.resolve();
@@ -147,7 +148,15 @@ test('SPA: pushState genera page_view', async () => {
   expect(pv.at(-1)?.path).toBe('/tienda/zapatos');
 });
 
-test('roles ARIA y enlaces (sin query string)', () => {
+test('masks Spanish and English sensitive field names', () => {
+  const { container } = render(<div><input name="contraseña" /><input name="api_key" /><input name="shipping_city" /></div>);
+  const [a, b, c] = Array.from(container.querySelectorAll('input'));
+  expect(isSensitive(a)).toBe(true);
+  expect(isSensitive(b)).toBe(true);
+  expect(isSensitive(c)).toBe(false);
+});
+
+test('ARIA roles and links (query string stripped)', () => {
   const { getByText } = render(
     <RastroProvider {...cfg()}>
       <div role="tab">Precios</div>
@@ -161,7 +170,7 @@ test('roles ARIA y enlaces (sin query string)', () => {
   expect(link.element?.href).toBe('/pago');
 });
 
-test('beforeSend puede filtrar y identify añade userId', () => {
+test('beforeSend can filter and identify adds userId', () => {
   init({ ...cfg(), beforeSend: (e) => (e.type === 'focus' ? null : e) });
   const r = init();
   r.identify('u_42', { plan: 'pro' });
@@ -169,7 +178,7 @@ test('beforeSend puede filtrar y identify añade userId', () => {
   expect(events.at(-1)?.userId).toBe('u_42');
 });
 
-test('envía lotes al endpoint con fetch', async () => {
+test('sends batches to the endpoint with fetch', async () => {
   const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 200 });
   vi.stubGlobal('fetch', fetchMock);
   const r = init({ endpoint: 'https://x.test/e', appId: 'demo', batchSize: 2, autocapture: { vitals: false } });
@@ -182,7 +191,7 @@ test('envía lotes al endpoint con fetch', async () => {
   vi.unstubAllGlobals();
 });
 
-test('reintenta si el servidor falla', async () => {
+test('retries when the server fails', async () => {
   const fetchMock = vi.fn().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ ok: true, status: 200 });
   vi.stubGlobal('fetch', fetchMock);
   const r = init({ endpoint: 'https://x.test/e', batchSize: 50, autocapture: { vitals: false, pageViews: false } });

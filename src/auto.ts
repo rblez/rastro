@@ -1,7 +1,7 @@
 /**
- * Import de efecto secundario, cero código:
+ * Side-effect import, zero code:
  *   import 'rastro/auto'
- * Lee la configuración de window.RASTRO_CONFIG o de <meta name="rastro:endpoint" content="..."> y <meta name="rastro:app" content="...">.
+ * Reads its config from window.RASTRO_CONFIG or from <meta name="rastro:endpoint" content="..."> and <meta name="rastro:app" content="...">.
  */
 import { init } from './core';
 import type { RastroConfig } from './types';

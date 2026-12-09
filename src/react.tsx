@@ -5,9 +5,9 @@ import type { RastroConfig } from './types';
 const Ctx = createContext<Rastro | undefined>(undefined);
 
 /**
- * Envuelve tu app una vez y todo lo interactivo queda medido.
+ * Wrap your app once and every interactive element is tracked.
  *
- *   <RastroProvider endpoint="https://api.tuapp.com/events" appId="tiendly">
+ *   <RastroProvider endpoint="https://api.example.com/events" appId="my-app">
  *     <App />
  *   </RastroProvider>
  */
@@ -17,7 +17,7 @@ export function RastroProvider({ children, ...config }: RastroConfig & { childre
   return <Ctx.Provider value={ref.current}>{children}</Ctx.Provider>;
 }
 
-/** Acceso a track / identify / register desde cualquier componente. */
+/** Access track / identify / register from any component. */
 export function useRastro() {
   const r = useContext(Ctx);
   return {
@@ -28,7 +28,7 @@ export function useRastro() {
   };
 }
 
-/** Dispara un evento cuando el componente se monta (p.ej. "checkout_visto"). */
+/** Fires an event when the component mounts (e.g. "checkout_viewed"). */
 export function useTrackMount(name: string, props?: Record<string, unknown>) {
   const { track } = useRastro();
   useEffect(() => {
