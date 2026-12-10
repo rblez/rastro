@@ -34,8 +34,8 @@ test('emits page_view on init', () => {
   expect(events[0].anonymousId).toBeTruthy();
 });
 
-test('captures button clicks with name, text and React component', () => {
-  const { getByText } = render(<RastroProvider {...cfg()}><CheckoutButton /></RastroProvider>);
+test('captures button clicks with name, text and React component (captureText on)', () => {
+  const { getByText } = render(<RastroProvider {...cfg()} captureText><CheckoutButton /></RastroProvider>);
   fireEvent.click(getByText('Pagar ahora'));
   const click = events.find((e) => e.type === 'click')!;
   expect(click.element?.kind).toBe('button');
@@ -100,10 +100,10 @@ test('password never sends its value even with captureInputValues on', () => {
   expect(ins.find((e) => e.name === 'ciudad')?.props?.value).toBe('Habana');
 });
 
-test('select, checkbox and textarea', () => {
+test('select, checkbox and textarea (captureText on)', () => {
   vi.useFakeTimers();
   const { container } = render(
-    <RastroProvider {...cfg()}>
+    <RastroProvider {...cfg()} captureText>
       <select name="moneda" defaultValue="usd"><option value="usd">USD</option><option value="cup">CUP</option></select>
       <input type="checkbox" name="acepto" />
       <textarea aria-label="Comentario" />

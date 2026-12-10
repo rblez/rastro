@@ -1,13 +1,24 @@
 import { BASE_SELECTOR, describe, findInteractive, isIgnored, isSensitive, kindOf } from './element';
+import { DEFAULT_QUERY_ALLOWLIST, looksPersonal, scrubSearch, scrubUrl, scrubUrlsIn } from './privacy';
 import { Transport } from './transport';
-import type { EventType, RastroConfig, RastroEvent } from './types';
+import type { ElementInfo, EventType, RastroConfig, RastroEvent } from './types';
 import { observeVitals } from './vitals';
 
 const isBrowser = () => typeof window !== 'undefined' && typeof document !== 'undefined';
 
-function uid(): string {
-  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
-  return Math.random().toString(36).slice(2) + Date.now().toString(36);
+export function uid(): string {
+  if (typeof crypto !== 'undefined') {
+    if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+    if (typeof crypto.getRandomValues === 'function') {
+      // RFC 4122 v4 from getRandomValues (randomUUID needs a secure context)
+      const b = crypto.getRandomValues(new Uint8Array(16));
+      b[6] = (b[6] & 0x0f) | 0x40;
+      b[8] = (b[8] & 0x3f) | 0x80;
+      const h = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+      return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+    }
+  }
+  return Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
 
 function stored(storage: Storage | undefined, key: string): string {
@@ -39,10 +50,14 @@ export class Rastro {
   private clicks: { el: Element; t: number }[] = [];
   private seen = new WeakSet<Element>();
   private lastPath = '';
+  private allow: readonly string[];
 
   constructor(config: RastroConfig = {}) {
     this.config = { batchSize: 20, flushInterval: 5000, sampleRate: 1, respectDoNotTrack: true, ...config };
+    this.allow = config.allowedQueryParams ?? DEFAULT_QUERY_ALLOWLIST;
     this.transport = new Transport({
+      maxStored: config.maxStoredEvents,
+      uid,
       endpoint: config.endpoint,
       appId: config.appId,
       headers: config.headers,
@@ -79,7 +94,8 @@ export class Rastro {
 
   page(props?: Record<string, unknown>) {
     this.lastPath = location.pathname + location.search;
-    this.emit('page_view', { props: { ...props, search: location.search || undefined } });
+    // only allow-listed params (utm_* by default) leave the browser
+    this.emit('page_view', { props: { ...props, search: scrubSearch(location.search, this.allow) } });
   }
 
   optOut() {
@@ -147,6 +163,7 @@ export class Rastro {
     }
     this.lastActivity = now;
     let ev: RastroEvent | null = {
+      id: uid(),
       type,
       ts: now,
       sessionId: this.sessionId,
@@ -154,22 +171,27 @@ export class Rastro {
       userId: this.userId,
       url: location.origin + location.pathname,
       path: location.pathname,
-      referrer: document.referrer || undefined,
-      title: document.title || undefined,
+      referrer: scrubUrl(document.referrer, this.allow),
+      title: this.config.captureText ? document.title || undefined : undefined,
       ...extra,
       props: Object.keys(this.superProps).length || extra.props ? { ...this.superProps, ...extra.props } : undefined,
     };
     if (this.config.beforeSend) ev = this.config.beforeSend(ev);
     if (!ev) return;
+    if (!ev.id) ev.id = uid();
     if (this.config.debug) console.debug('[rastro]', ev.type, ev.name ?? ev.element?.name ?? '', ev);
     this.config.onEvent?.(ev);
     this.transport.push(ev);
   }
 
+  private describe(el: Element): ElementInfo {
+    return describe(el, { captureText: this.config.captureText, allowedQueryParams: this.allow });
+  }
+
   private onClick(e: MouseEvent, extra: string | undefined, rage: boolean) {
     const el = findInteractive(e.target, extra);
     if (!el || isIgnored(el)) return;
-    const info = describe(el);
+    const info = this.describe(el);
     this.emit('click', { name: info.name, element: info, props: { x: Math.round(e.clientX), y: Math.round(e.clientY) } });
     if (!rage) return;
     const now = Date.now();
@@ -188,7 +210,10 @@ export class Rastro {
     if (el.tagName === 'SELECT') {
       const s = el as HTMLSelectElement;
       const selected = Array.from(s.selectedOptions).map((o) => o.text.trim());
-      return sensitive ? { count: selected.length } : { selected: s.multiple ? selected : selected[0], index: s.selectedIndex };
+      if (sensitive) return { count: selected.length };
+      // option text can be a customer, an address or a phone: only with captureText / captureInputValues
+      if (!this.config.captureText && !this.config.captureInputValues) return s.multiple ? { count: selected.length, index: s.selectedIndex } : { index: s.selectedIndex };
+      return { selected: s.multiple ? selected : selected[0], index: s.selectedIndex };
     }
     if (kind === 'file') return { files: f.files?.length ?? 0 };
     const value = (el as HTMLElement).isContentEditable ? el.textContent ?? '' : f.value ?? '';
@@ -205,7 +230,7 @@ export class Rastro {
     clearTimeout(this.inputTimers.get(el));
     // one signal per typing burst
     this.inputTimers.set(el, setTimeout(() => {
-      const info = describe(el);
+      const info = this.describe(el);
       this.emit('input', { name: info.name, element: info, props: this.fieldProps(el) });
     }, 1000));
   }
@@ -215,7 +240,7 @@ export class Rastro {
     if (!el || !(el instanceof Element) || isIgnored(el)) return;
     const k = kindOf(el);
     if (['input', 'textarea'].includes(k)) return; // already covered by input
-    const info = describe(el);
+    const info = this.describe(el);
     this.emit('change', { name: info.name, element: info, props: this.fieldProps(el) });
   }
 
@@ -225,15 +250,17 @@ export class Rastro {
     const fields = Array.from(form.elements).filter((x) => x.matches('input,textarea,select'));
     const empty = fields.filter((x) => !(x as HTMLInputElement).value).length;
     const invalid = fields.filter((x) => (x as HTMLInputElement).validity && !(x as HTMLInputElement).validity.valid).length;
-    const name = form.getAttribute('data-rastro-name') || form.getAttribute('name') || form.id || form.getAttribute('aria-label') || 'form';
-    this.emit('submit', { name, element: { ...describe(form), kind: 'form', name }, props: { fields: fields.length, empty, invalid } });
+    const d = this.describe(form);
+    const formName = form.getAttribute('name');
+    const name = form.getAttribute('data-rastro-name') || (formName && !looksPersonal(formName) ? formName : null) || d.id || (this.config.captureText ? form.getAttribute('aria-label') : null) || 'form';
+    this.emit('submit', { name, element: { ...d, kind: 'form', name }, props: { fields: fields.length, empty, invalid } });
   }
 
   private onFocus(e: FocusEvent) {
     const el = e.target as Element;
     if (!(el instanceof Element) || !el.matches('input,textarea,select,[contenteditable],[role="textbox"],[role="combobox"]') || isIgnored(el)) return;
     this.focusStart.set(el, Date.now());
-    const info = describe(el);
+    const info = this.describe(el);
     this.emit('focus', { name: info.name, element: info });
   }
 
@@ -242,7 +269,7 @@ export class Rastro {
     const t = el instanceof Element ? this.focusStart.get(el) : undefined;
     if (!t || isIgnored(el)) return;
     this.focusStart.delete(el);
-    const info = describe(el);
+    const info = this.describe(el);
     const p = this.fieldProps(el);
     delete p.value;
     this.emit('blur', { name: info.name, element: info, props: { ...p, dwellMs: Date.now() - t } });
@@ -275,11 +302,11 @@ export class Rastro {
 
   private watchErrors() {
     const onErr = (e: ErrorEvent) => {
-      this.emit('error', { name: String(e.message).slice(0, 200), props: { source: e.filename, line: e.lineno, col: e.colno, stack: e.error?.stack?.slice(0, 1500) } });
+      this.emit('error', { name: scrubUrlsIn(String(e.message), this.allow)!.slice(0, 200), props: { source: scrubUrl(e.filename, this.allow), line: e.lineno, col: e.colno, stack: scrubUrlsIn(e.error?.stack, this.allow)?.slice(0, 1500) } });
     };
     const onRej = (e: PromiseRejectionEvent) => {
       const r: any = e.reason;
-      this.emit('error', { name: String(r?.message ?? r).slice(0, 200), props: { kind: 'unhandledrejection', stack: r?.stack?.slice(0, 1500) } });
+      this.emit('error', { name: scrubUrlsIn(String(r?.message ?? r), this.allow)!.slice(0, 200), props: { kind: 'unhandledrejection', stack: scrubUrlsIn(r?.stack, this.allow)?.slice(0, 1500) } });
     };
     window.addEventListener('error', onErr);
     window.addEventListener('unhandledrejection', onRej);
@@ -298,7 +325,7 @@ export class Rastro {
         if (!en.isIntersecting || this.seen.has(en.target)) continue;
         this.seen.add(en.target);
         io.unobserve(en.target);
-        const info = describe(en.target);
+        const info = this.describe(en.target);
         this.emit('element_seen', { name: info.name, element: info });
       }
     }, { threshold: 0.5 });
